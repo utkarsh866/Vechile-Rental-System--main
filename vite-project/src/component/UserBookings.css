@@ -1,0 +1,140 @@
+.user-bookings-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.user-bookings-page .navbar {
+  background-color: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.user-bookings-page .Button1 {
+  background-color: orangered;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  color: white;
+  font-weight: bold;
+}
+
+.user-bookings-page h1 {
+  color: #333;
+  margin-bottom: 30px;
+  font-weight: bold;
+}
+
+.user-bookings-page .card {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  margin-bottom: 20px;
+}
+
+.user-bookings-page .card-header {
+  background-color: #f8f9fa;
+  border-bottom: 1px solid #e3e6f0;
+}
+
+.user-bookings-page .card-header h3 {
+  color: #333;
+  margin-bottom: 0;
+}
+
+.user-bookings-page .table th {
+  background-color: #f8f9fa;
+  font-weight: bold;
+}
+
+.user-bookings-page .badge {
+  font-size: 0.85rem;
+  padding: 0.35em 0.65em;
+}
+
+.user-bookings-page .btn-outline-danger:hover,
+.user-bookings-page .btn-outline-primary:hover {
+  color: white;
+}
+
+.user-bookings-page .btn-primary {
+  background-color: #ff4d00;
+  border-color: #ff4d00;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.user-bookings-page .btn-primary:hover,
+.user-bookings-page .btn-primary:focus {
+  background-color: #e03e00;
+  border-color: #e03e00;
+  color: #ffffff;
+}
+
+.user-bookings-page .btn-outline-primary {
+  color: #ff4d00;
+  border-color: #ff4d00;
+}
+
+.user-bookings-page .btn-outline-primary:hover {
+  background-color: #ff4d00;
+  border-color: #ff4d00;
+  color: #ffffff;
+}
+
+.user-bookings-page .alert-info {
+  background-color: #fff3ed;
+  border-color: #ffd6c2;
+  color: #7c2d12;
+}
+
+.empty-bookings-card {
+  background-color: #fff6f2;
+  border: 1.5px solid #ffd6c2;
+  border-radius: 14px;
+  padding: 24px 28px;
+  box-shadow: 0 8px 24px rgba(255, 77, 0, 0.08);
+}
+
+.empty-bookings-text {
+  color: #1f2937;
+  font-size: 1rem;
+  font-weight: 500;
+  margin-bottom: 14px;
+}
+
+.browse-vehicles-btn {
+  background-color: #ff4d00 !important;
+  border-color: #ff4d00 !important;
+  color: #ffffff !important;
+  font-weight: 700;
+  padding: 9px 20px;
+  border-radius: 10px;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.browse-vehicles-btn:hover,
+.browse-vehicles-btn:focus {
+  background-color: #e03e00 !important;
+  border-color: #e03e00 !important;
+  color: #ffffff !important;
+  transform: translateY(-1px);
+}
+
+.user-bookings-page .clear-history-btn {
+  border-color: #ff4d00;
+  color: #ff4d00;
+  font-weight: 600;
+}
+
+.user-bookings-page .clear-history-btn:hover:not(:disabled) {
+  background-color: #ff4d00;
+  border-color: #ff4d00;
+  color: #ffffff;
+}
+
+.user-bookings-page .container {
+  flex: 1;
+  padding-bottom: 30px;
+}
+
+.user-bookings-page .footer {
+  margin-top: auto;
+}

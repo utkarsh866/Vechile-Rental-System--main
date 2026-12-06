@@ -1,0 +1,142 @@
+.ai-vision-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #fffaf7;
+}
+
+.ai-vision-page .navbar {
+  background-color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.ai-vision-hero {
+  background: linear-gradient(135deg, #fff3ed 0%, #ffffff 100%);
+  border-bottom: 1px solid #ffd6c2;
+  padding: 28px 0;
+}
+
+.ai-vision-pill {
+  display: inline-block;
+  background-color: #ffefe6;
+  color: #e03e00;
+  border: 1px solid #ffd6c2;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  margin-bottom: 10px;
+}
+
+.ai-vision-hero h1 {
+  font-weight: 800;
+  color: #1f2937;
+  margin-bottom: 8px;
+}
+
+.ai-vision-hero p {
+  color: #4b5563;
+  margin-bottom: 0;
+  max-width: 680px;
+}
+
+.ai-vision-container {
+  flex: 1;
+}
+
+.ai-vision-page .nav-tabs .nav-link {
+  font-weight: 700;
+  color: #4b5563;
+}
+
+.ai-vision-page .nav-tabs .nav-link.active {
+  color: #ff4d00;
+  border-bottom: 2px solid #ff4d00;
+}
+
+.ai-vision-card {
+  border: 1px solid #f0dfd5;
+  border-radius: 14px;
+  box-shadow: 0 8px 22px rgba(17, 24, 39, 0.05);
+}
+
+.ai-vision-card .card-header {
+  background-color: #ffffff;
+  border-bottom: 1px solid #f5e6de;
+  padding: 14px 18px;
+}
+
+.ai-vision-preview {
+  border: 1px solid #ffd6c2;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: #ffffff;
+  max-height: 220px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.ai-vision-preview img {
+  width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+}
+
+.ai-vision-btn {
+  background-color: #ff4d00;
+  border-color: #ff4d00;
+  font-weight: 700;
+}
+
+.ai-vision-btn:hover:not(:disabled) {
+  background-color: #e03e00;
+  border-color: #e03e00;
+}
+
+.ai-vision-empty {
+  padding: 36px 20px;
+  text-align: center;
+  background-color: #fff6f2;
+  border: 1.5px dashed #ffd6c2;
+  border-radius: 12px;
+}
+
+.ai-kv-box {
+  background-color: #fffaf7;
+  border: 1px solid #f0dfd5;
+  border-radius: 10px;
+  padding: 10px 12px;
+  height: 100%;
+}
+
+.ai-kv-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.ai-kv-val {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #1f2937;
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+.ai-vision-page .btn-outline-primary {
+  border-color: #ff4d00;
+  color: #ff4d00;
+  font-weight: 600;
+}
+
+.ai-vision-page .btn-outline-primary:hover {
+  background-color: #ff4d00;
+  border-color: #ff4d00;
+  color: #ffffff;
+}
+
+.ai-vision-page .footer {
+  margin-top: auto;
+}

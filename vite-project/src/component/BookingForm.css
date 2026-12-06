@@ -1,0 +1,134 @@
+.booking-form-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.booking-form-page .navbar {
+  background-color: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.booking-form-page .Button1 {
+  background-color: orangered;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  color: white;
+  font-weight: bold;
+}
+
+.booking-form-page h1 {
+  color: #333;
+  margin-bottom: 30px;
+  font-weight: bold;
+}
+
+.vehicle-card {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.vehicle-image {
+  flex: 1 1 250px;
+  min-height: 250px;
+  width: 100%;
+  object-fit: cover;
+}
+
+.vehicle-card .card-body {
+  flex: 0 0 auto;
+}
+
+.vehicle-card .card-title {
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 15px;
+}
+
+.vehicle-card .card-text {
+  color: #555;
+  line-height: 1.6;
+}
+
+.booking-form-card {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.booking-form-card .card-header {
+  background-color: #f8f9fa;
+  border-bottom: 1px solid #e3e6f0;
+  padding: 15px 20px;
+}
+
+.booking-form-card .card-header h3 {
+  color: #333;
+  margin-bottom: 0;
+  font-weight: bold;
+}
+
+.booking-form-card .card-body {
+  padding: 20px;
+}
+
+.booking-form-card .form-label {
+  display: block;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 6px;
+}
+
+.booking-summary {
+  background-color: #f8f9fa;
+  padding: 15px;
+  border-radius: 5px;
+  margin-top: 20px;
+}
+
+.booking-summary h4 {
+  color: #333;
+  margin-bottom: 15px;
+  font-weight: bold;
+}
+
+.booking-summary p {
+  margin-bottom: 8px;
+  color: #555;
+}
+
+.total-amount {
+  font-size: 1.2rem;
+  color: #333 !important;
+  font-weight: bold;
+}
+
+.btn-primary {
+  background-color: orangered;
+  border-color: orangered;
+}
+
+.btn-primary:hover {
+  background-color: #e64a19;
+  border-color: #e64a19;
+}
+
+.btn-primary:disabled {
+  background-color: #ccc;
+  border-color: #ccc;
+}
+
+.booking-form-page .container {
+  flex: 1;
+  padding-bottom: 30px;
+}
+
+.booking-form-page .footer {
+  margin-top: auto;
+}
