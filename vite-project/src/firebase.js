@@ -8,13 +8,13 @@ import { getStorage } from "firebase/storage";
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "AIzaSyBFEG1gZ_AnxrzXO802TefFtj9DQWxH03E",
-  authDomain: "vehicle-rental-5c6a9.firebaseapp.com",
-  projectId: "vehicle-rental-5c6a9",
-  storageBucket: "vehicle-rental-5c6a9.firebasestorage.app",
-  messagingSenderId: "59207150286",
-  appId: "1:59207150286:web:5a42c418b4a0bdeee9fe9f",
-  measurementId: "G-9MZBJ612K1"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
 };
 
 // Initialize Firebase
