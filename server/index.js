@@ -13,6 +13,7 @@ import bookingRoutes from './routes/booking.route.js';
 import Booking from './models/booking.model.js';
 import User from './models/user.model.js';
 import VehicleModel from './models/image.model.js';
+import { uploadImageBufferToCloudinary } from './utils/cloudinary.js';
 import { verifyAdmin, verifyToken } from './utils/verifyUser.js';
 
 dotenv.config();
@@ -112,26 +113,28 @@ app.use('/api/post', postRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/booking', bookingRoutes);
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, picturesDir);
-  },
-  filename: (req, file, cb) => {
-    cb(null, `${file.fieldname}_${Date.now()}${path.extname(file.originalname)}`);
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype || !file.mimetype.startsWith('image/')) {
+      const err = new Error('Please upload a valid image file.');
+      err.statusCode = 400;
+      cb(err);
+      return;
+    }
+    cb(null, true);
   },
 });
-
-const upload = multer({ storage });
 
 app.post('/upload', verifyToken, upload.single('image'), async (req, res) => {
   try {
     const incomingUrl = String(req.body?.imageUrl || '').trim();
     if (incomingUrl && !/^https?:\/\//i.test(incomingUrl)) {
-      return res.status(400).json({ success: false, message: 'Invalid Firebase image URL provided.' });
+      return res.status(400).json({ success: false, message: 'Invalid image URL provided.' });
     }
 
-    const storedImage = req.file?.filename || incomingUrl;
-    if (!storedImage) {
+    if (!req.file && !incomingUrl) {
       return res.status(400).json({ success: false, message: 'Vehicle image is required' });
     }
 
@@ -155,6 +158,10 @@ app.post('/upload', verifyToken, upload.single('image'), async (req, res) => {
       });
     }
 
+    const storedImage = req.file
+      ? await uploadImageBufferToCloudinary(req.file.buffer, 'vehicle-rental/vehicles')
+      : incomingUrl;
+
     const result = await VehicleModel.create({
       image: storedImage,
       description,
@@ -169,7 +176,11 @@ app.post('/upload', verifyToken, upload.single('image'), async (req, res) => {
     return res.status(201).json(result);
   } catch (err) {
     console.error('Upload error:', err);
-    return res.status(500).json({ success: false, error: 'Internal server error' });
+    const statusCode = err?.statusCode || 500;
+    return res.status(statusCode).json({
+      success: false,
+      message: err?.message || 'Internal server error',
+    });
   }
 });
 

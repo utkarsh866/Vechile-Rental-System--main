@@ -8,7 +8,6 @@ import Footer from './Footer';
 import ProfileMenu, { getUserInitials, hasCustomAvatar } from './ProfileMenu';
 import { updateFailure, updateStart, updateSuccess } from '../redux/user/userSlice';
 import { getAuthHeaders } from '../utils/authHeaders';
-import { uploadImageToFirebase } from '../utils/firebaseStorage';
 import './EditProfile.css';
 
 export default function EditProfile() {
@@ -20,7 +19,6 @@ export default function EditProfile() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [removePhoto, setRemovePhoto] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(null);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState(null);
 
@@ -92,28 +90,20 @@ export default function EditProfile() {
       setStatus(null);
       dispatch(updateStart());
 
-      const userId = user._id || user.id;
-      const payload = { username: trimmedName };
-
+      const formData = new FormData();
+      formData.append('username', trimmedName);
       if (selectedFile) {
-        setUploadProgress(0);
-        payload.profilePicture = await uploadImageToFirebase(
-          selectedFile,
-          `profiles/${userId}`,
-          setUploadProgress
-        );
+        formData.append('profileImage', selectedFile);
       } else if (removePhoto) {
-        payload.removePhoto = true;
+        formData.append('removePhoto', 'true');
       }
 
+      const userId = user._id || user.id;
       const res = await fetch(`/api/user/update/${userId}`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAuthHeaders(),
-        },
+        headers: getAuthHeaders(),
         credentials: 'include',
-        body: JSON.stringify(payload),
+        body: formData,
       });
       const data = await res.json();
 
@@ -149,7 +139,6 @@ export default function EditProfile() {
       setStatus({ type: 'error', text: error.message || 'Update failed.' });
     } finally {
       setSaving(false);
-      setUploadProgress(null);
     }
   };
 
@@ -257,11 +246,7 @@ export default function EditProfile() {
                 Back
               </button>
               <button type="submit" className="ep-save-btn" disabled={saving}>
-                {saving
-                  ? uploadProgress !== null && uploadProgress < 100
-                    ? `Uploading (${uploadProgress}%)...`
-                    : 'Saving...'
-                  : 'Save Changes'}
+                {saving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
           </form>

@@ -7,7 +7,6 @@ import logo from './logo.png';
 import Footer from './Footer';
 import ProfileMenu from './ProfileMenu';
 import { getAuthHeaders, getStoredUser } from '../utils/authHeaders';
-import { uploadImageToFirebase } from '../utils/firebaseStorage';
 
 function CreatePost() {
   const [description, setDescription] = useState('');
@@ -39,28 +38,28 @@ function CreatePost() {
       return;
     }
 
+    const formData = new FormData();
+    formData.append('image', image);
+    formData.append('description', description);
+    formData.append('price', price);
+    formData.append('detail', detail);
+    formData.append('vehicleType', vehicleType);
+    formData.append('ownerPhone', cleanPhone);
+
     try {
       setSubmitting(true);
       setStatus(null);
       setUploadProgress(0);
 
-      const imageUrl = await uploadImageToFirebase(image, 'vehicles', setUploadProgress);
-
-      await axios.post(
-        "http://localhost:5000/upload",
-        {
-          imageUrl,
-          description,
-          price,
-          detail,
-          vehicleType,
-          ownerPhone: cleanPhone,
+      await axios.post('http://localhost:5000/upload', formData, {
+        headers: getAuthHeaders(),
+        withCredentials: true,
+        onUploadProgress: (progressEvent) => {
+          if (progressEvent.total) {
+            setUploadProgress(Math.round((progressEvent.loaded / progressEvent.total) * 100));
+          }
         },
-        {
-          headers: getAuthHeaders(),
-          withCredentials: true,
-        }
-      );
+      });
 
       setDescription('');
       setPrice('');
@@ -73,7 +72,7 @@ function CreatePost() {
       }
       setStatus({
         type: 'success',
-        text: 'Vehicle added with Firebase image storage successfully!',
+        text: 'Vehicle added with Cloudinary image storage successfully!',
       });
     } catch (error) {
       console.error("Error uploading vehicle:", error);

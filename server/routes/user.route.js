@@ -1,34 +1,23 @@
 import express from "express";
-import fs from "fs";
 import multer from "multer";
-import path from "path";
-import { fileURLToPath } from "url";
 import Booking from "../models/booking.model.js";
 import VehicleModel from "../models/image.model.js";
 import User from "../models/user.model.js";
+import { uploadImageBufferToCloudinary } from "../utils/cloudinary.js";
 import { errorHandler } from "../utils/error.js";
 import { verifyAdmin, verifyToken } from "../utils/verifyUser.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 const router = express.Router();
 
-const profileUploadDir = path.resolve(__dirname, "../uploads/profiles");
-fs.mkdirSync(profileUploadDir, { recursive: true });
-
-const profileStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, profileUploadDir);
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname) || ".png";
-    cb(null, `avatar_${req.params.id}_${Date.now()}${ext}`);
-  },
-});
-
 const uploadAvatar = multer({
-  storage: profileStorage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype || !file.mimetype.startsWith("image/")) {
+      return cb(errorHandler(400, "Please upload a valid image file."));
+    }
+    cb(null, true);
+  },
 });
 
 router.get("/test", (req, res) => {
@@ -72,7 +61,10 @@ router.put("/update/:id", verifyToken, uploadAvatar.single("profileImage"), asyn
 
     const incomingProfileUrl = String(req.body.profilePicture || "").trim();
     if (req.file) {
-      user.profilePicture = `/api/uploads/profiles/${req.file.filename}`;
+      user.profilePicture = await uploadImageBufferToCloudinary(
+        req.file.buffer,
+        "vehicle-rental/profiles"
+      );
     } else if (incomingProfileUrl) {
       if (!/^https?:\/\//i.test(incomingProfileUrl)) {
         return next(errorHandler(400, "Invalid profile image URL"));
