@@ -64,23 +64,121 @@ if (hasClientBuild) {
   app.use(express.static(clientDistDir));
 }
 
-const mongoUrl = process.env.MONGO_URL;
+const rawMongoUrl = (process.env.MONGO_URL || '').trim();
+const mongoUrl = rawMongoUrl.replace(/^["']|["']$/g, '');
 
-if (!mongoUrl) {
-  console.error('Missing MONGO_URL environment variable. Set MONGO_URL in server/.env.');
-} else {
-  mongoose
-    .connect(mongoUrl, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-      tls: true,
-      tlsInsecure: true,
-    })
-    .then(() => {
+let lastDbError = mongoUrl ? null : 'Missing MONGO_URL environment variable.';
+let activeConnectPromise = null;
+let reconnectTimer = null;
+
+const sanitizeDbError = (error) => {
+  const raw = error?.message || String(error || 'Unknown database error');
+  return raw.replace(/mongodb(\+srv)?:\/\/[^@\s]+@/gi, 'mongodb$1://***@');
+};
+
+const isTlsError = (error) =>
+  /tls|ssl|certificate|cert|handshake|self[- ]signed/i.test(error?.message || '');
+
+const scheduleReconnect = () => {
+  if (!mongoUrl || reconnectTimer || mongoose.connection.readyState === 1) {
+    return;
+  }
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    void connectToDatabase();
+  }, 15000);
+  reconnectTimer.unref?.();
+};
+
+const connectToDatabase = async () => {
+  if (!mongoUrl) {
+    console.error(
+      'Missing MONGO_URL environment variable. Set MONGO_URL in server/.env or Render Environment.'
+    );
+    return false;
+  }
+  if (mongoose.connection.readyState === 1) {
+    return true;
+  }
+  if (activeConnectPromise) {
+    return activeConnectPromise;
+  }
+
+  activeConnectPromise = (async () => {
+    try {
+      await mongoose.connect(mongoUrl, {
+        serverSelectionTimeoutMS: 10000,
+      });
+      lastDbError = null;
       console.log('Connected to database');
-    })
-    .catch((e) => console.error('MongoDB connection error:', e));
-}
+      return true;
+    } catch (err) {
+      if (isTlsError(err)) {
+        try {
+          await mongoose.connect(mongoUrl, {
+            serverSelectionTimeoutMS: 10000,
+            tls: true,
+            tlsInsecure: true,
+          });
+          lastDbError = null;
+          console.log('Connected to database (TLS fallback)');
+          return true;
+        } catch (fallbackErr) {
+          lastDbError = sanitizeDbError(fallbackErr);
+          console.error('MongoDB connection error:', fallbackErr);
+        }
+      } else {
+        lastDbError = sanitizeDbError(err);
+        console.error('MongoDB connection error:', err);
+      }
+      scheduleReconnect();
+      return false;
+    } finally {
+      activeConnectPromise = null;
+    }
+  })();
+
+  return activeConnectPromise;
+};
+
+mongoose.connection.on('connected', () => {
+  lastDbError = null;
+});
+
+mongoose.connection.on('disconnected', () => {
+  scheduleReconnect();
+});
+
+void connectToDatabase();
+
+const ensureDatabaseReady = async (req, res, next) => {
+  if (mongoose.connection.readyState === 1) {
+    return next();
+  }
+  if (!mongoUrl) {
+    return res.status(503).json({
+      success: false,
+      statusCode: 503,
+      message: 'Database is not configured on the server (missing MONGO_URL).',
+    });
+  }
+
+  const connected = await Promise.race([
+    connectToDatabase(),
+    new Promise((resolve) => setTimeout(() => resolve(false), 5000)),
+  ]);
+
+  if (connected && mongoose.connection.readyState === 1) {
+    return next();
+  }
+
+  return res.status(503).json({
+    success: false,
+    statusCode: 503,
+    message:
+      'Database connection is unavailable. Check MONGO_URL and MongoDB Atlas IP access (0.0.0.0/0).',
+  });
+};
 // Root landing / status route in dev API-only mode (when dist/index.html is absent)
 app.get('/', (req, res, next) => {
   if (hasClientBuild) {
@@ -129,16 +227,20 @@ app.get('/', (req, res, next) => {
 });
 
 app.get('/health', (req, res) => {
+  const isConnected = mongoose.connection.readyState === 1;
   res.status(200).json({
     status: 'ok',
-    database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    database: isConnected ? 'connected' : 'disconnected',
+    readyState: mongoose.connection.readyState,
+    mongoConfigured: Boolean(mongoUrl),
+    lastDbError: isConnected ? null : lastDbError,
   });
 });
 
-app.use('/api/user', userRoutes);
-app.use('/api/post', postRoutes);
-app.use('/api/auth', authRoutes);
-app.use('/api/booking', bookingRoutes);
+app.use('/api/user', ensureDatabaseReady, userRoutes);
+app.use('/api/post', ensureDatabaseReady, postRoutes);
+app.use('/api/auth', ensureDatabaseReady, authRoutes);
+app.use('/api/booking', ensureDatabaseReady, bookingRoutes);
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -154,7 +256,7 @@ const upload = multer({
   },
 });
 
-app.post('/upload', verifyToken, upload.single('image'), async (req, res) => {
+app.post('/upload', ensureDatabaseReady, verifyToken, upload.single('image'), async (req, res) => {
   try {
     const incomingUrl = String(req.body?.imageUrl || '').trim();
     if (incomingUrl && !/^https?:\/\//i.test(incomingUrl)) {
@@ -211,7 +313,7 @@ app.post('/upload', verifyToken, upload.single('image'), async (req, res) => {
   }
 });
 
-app.get('/getImage', async (req, res) => {
+app.get('/getImage', ensureDatabaseReady, async (req, res) => {
   try {
     const data = await VehicleModel.find({}).populate('ownerId', 'username email');
     return res.status(200).json({ status: 'ok', data });
@@ -222,7 +324,7 @@ app.get('/getImage', async (req, res) => {
 });
 
 // Delete a vehicle by ID (admin only - cleans up associated bookings)
-app.delete('/api/vehicle/:id', verifyAdmin, async (req, res, next) => {
+app.delete('/api/vehicle/:id', ensureDatabaseReady, verifyAdmin, async (req, res, next) => {
   try {
     const vehicle = await VehicleModel.findById(req.params.id).populate('ownerId', 'username email');
     if (!vehicle) {
