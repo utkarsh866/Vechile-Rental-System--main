@@ -27,17 +27,42 @@ app.use(express.json());
 const imagesDir = path.join(__dirname, 'images');
 const uploadsDir = path.join(__dirname, 'uploads');
 const picturesDir = path.resolve(__dirname, '../vite-project/src/pictures');
+const clientDistDir = path.resolve(__dirname, '../vite-project/dist');
+const clientIndexPath = path.join(clientDistDir, 'index.html');
+const hasClientBuild = fs.existsSync(clientIndexPath);
+
 fs.mkdirSync(uploadsDir, { recursive: true });
 fs.mkdirSync(picturesDir, { recursive: true });
 
-app.use(express.static(imagesDir));
-app.use('/api/uploads', express.static(uploadsDir));
+app.set('trust proxy', 1);
+
+const defaultAllowedOrigins = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+];
+const envAllowedOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+const renderExternalUrl = process.env.RENDER_EXTERNAL_URL
+  ? [process.env.RENDER_EXTERNAL_URL.trim()]
+  : [];
+const allowedOrigins = Array.from(
+  new Set([...defaultAllowedOrigins, ...envAllowedOrigins, ...renderExternalUrl])
+);
+
 app.use(
   cors({
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: allowedOrigins,
     credentials: true,
   })
 );
+app.use(express.static(imagesDir));
+app.use('/api/uploads', express.static(uploadsDir));
+app.use('/src/pictures', express.static(picturesDir));
+if (hasClientBuild) {
+  app.use(express.static(clientDistDir));
+}
 
 const mongoUrl = process.env.MONGO_URL;
 
@@ -56,9 +81,11 @@ if (!mongoUrl) {
     })
     .catch((e) => console.error('MongoDB connection error:', e));
 }
-
-// Root landing / status route so opening http://localhost:5000 never shows "Cannot GET /"
-app.get('/', (req, res) => {
+// Root landing / status route in dev API-only mode (when dist/index.html is absent)
+app.get('/', (req, res, next) => {
+  if (hasClientBuild) {
+    return next();
+  }
   const dbStatus = mongoose.connection.readyState === 1 ? 'connected' : 'connecting';
   if (req.accepts('html') && !req.accepts('json')) {
     return res.status(200).send(`<!doctype html>
@@ -218,6 +245,24 @@ app.delete('/api/vehicle/:id', verifyAdmin, async (req, res, next) => {
     return next(error);
   }
 });
+
+// Serve built React SPA routes in production before API 404 fallback
+if (hasClientBuild) {
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      return next();
+    }
+    if (
+      req.path.startsWith('/api') ||
+      req.path === '/upload' ||
+      req.path === '/getImage' ||
+      req.path === '/health'
+    ) {
+      return next();
+    }
+    return res.sendFile(clientIndexPath);
+  });
+}
 
 // Clean 404 JSON handler for unknown API routes
 app.use((req, res) => {

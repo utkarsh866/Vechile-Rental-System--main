@@ -22,18 +22,20 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+import asyncio
 import base64
+from contextlib import asynccontextmanager
 import json
+import threading
 import time
 from typing import Any, Dict, Optional
 import uvicorn
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from groq import AsyncGroq
 from pydantic import BaseModel
 
-from graph import graph
+from graph import get_graph
 from guard import (
     GUARD_THRESHOLD,
     PROMPT_GUARD_MODEL,
@@ -42,18 +44,62 @@ from guard import (
     verify_admin_token_with_express,
 )
 from telemetry import get_analytics_summary, log_ai_request, log_hitl_event
-from tools import EXPRESS_URL, cancel_booking, create_booking
 from vision import VISION_MODEL, inspect_vehicle_damage, verify_driving_license
 
-app = FastAPI(title="Vehicle Rental System AI Assistant", version="2.1.0")
-groq_audio_client = AsyncGroq(api_key=os.getenv("GROQ_API_KEY"))
+EXPRESS_URL = os.getenv("EXPRESS_BASE_URL", "http://localhost:5000")
+_groq_audio_client = None
+
+
+def _get_groq_audio_client():
+    global _groq_audio_client
+    if _groq_audio_client is None:
+        from groq import AsyncGroq
+
+        _groq_audio_client = AsyncGroq(api_key=os.getenv("GROQ_API_KEY"))
+    return _groq_audio_client
+
+
+def _warmup_ai_background() -> None:
+    """Warm up RAG embeddings and LangGraph after Uvicorn starts accepting traffic."""
+    try:
+        from rag import rag_store
+
+        rag_store.start_background_init()
+        get_graph()
+    except Exception:
+        # Leave lazy initialization on-demand if warm-up encounters transient issues.
+        pass
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    threading.Thread(
+        target=_warmup_ai_background,
+        name="ai-service-warmup",
+        daemon=True,
+    ).start()
+    yield
+
+
+_default_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+_extra_origins = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
+app = FastAPI(
+    title="Vehicle Rental System AI Assistant",
+    version="2.1.0",
+    lifespan=lifespan,
+)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=[*_default_origins, *_extra_origins],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -186,7 +232,7 @@ async def transcribe_audio(req: TranscribeRequest):
     try:
         raw_b64 = req.audio_base64.split(",", 1)[-1]
         audio_bytes = base64.b64decode(raw_b64)
-        transcription = await groq_audio_client.audio.transcriptions.create(
+        transcription = await _get_groq_audio_client().audio.transcriptions.create(
             file=(req.filename, audio_bytes, req.mime_type),
             model="whisper-large-v3-turbo",
             prompt="Vehicle rental booking request about cars, bikes, dates, pickup time, and bookings.",
@@ -228,7 +274,8 @@ async def chat(req: ChatRequest):
     t0 = time.perf_counter()
     verified_admin = await _resolve_verified_admin(req.is_admin, req.auth_token)
     try:
-        result = await graph.ainvoke(
+        compiled_graph = await asyncio.to_thread(get_graph)
+        result = await compiled_graph.ainvoke(
             _build_initial_input(req, verified_admin),
             config=_build_run_config(req, verified_admin),
         )
@@ -312,7 +359,8 @@ async def chat_stream(req: ChatRequest):
         guard_reason = ""
 
         try:
-            async for chunk in graph.astream(
+            compiled_graph = await asyncio.to_thread(get_graph)
+            async for chunk in compiled_graph.astream(
                 _build_initial_input(req, verified_admin),
                 config=_build_run_config(req, verified_admin),
                 stream_mode="updates",
@@ -438,6 +486,8 @@ async def confirm_hitl_action(req: ConfirmActionRequest):
     }
 
     if req.action_type == "CONFIRM_BOOKING":
+        from tools import create_booking
+
         res = await create_booking.ainvoke(req.payload, config=run_cfg)
         latency_ms = round((time.perf_counter() - t0) * 1000)
         if "error" in res:
@@ -477,6 +527,8 @@ async def confirm_hitl_action(req: ConfirmActionRequest):
         }
 
     if req.action_type == "CONFIRM_CANCEL":
+        from tools import cancel_booking
+
         res = await cancel_booking.ainvoke(req.payload, config=run_cfg)
         latency_ms = round((time.perf_counter() - t0) * 1000)
         if "error" in res:
@@ -679,4 +731,14 @@ async def test_prompt_guard(req: GuardTestRequest, authorization: Optional[str] 
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "8000"))
-    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=True)
+    use_reload = os.getenv("UVICORN_RELOAD", "false").lower() in ("1", "true", "yes")
+    if use_reload:
+        uvicorn.run(
+            "main:app",
+            host="0.0.0.0",
+            port=port,
+            reload=True,
+            reload_excludes=[".venv", ".venv/**", "__pycache__", "*.db"],
+        )
+    else:
+        uvicorn.run(app, host="0.0.0.0", port=port)

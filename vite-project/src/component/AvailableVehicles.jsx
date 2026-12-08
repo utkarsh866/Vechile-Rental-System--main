@@ -33,7 +33,7 @@ export default function AvailableVehicles() {
     const fetchVehicles = async () => {
       try {
         setLoading(true);
-        const result = await axios.get('http://localhost:5000/getImage');
+        const result = await axios.get('/getImage');
         setVehicles(result.data?.data || []);
       } catch (error) {
         console.error('Error fetching vehicles:', error);

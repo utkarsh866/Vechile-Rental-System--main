@@ -48,7 +48,7 @@ function AdminDashboard() {
     const [usersResponse, bookingsResponse, vehiclesResponse] = await Promise.all([
       axios.get('/api/user/all', requestConfig),
       axios.get('/api/booking/all', requestConfig),
-      axios.get('http://localhost:5000/getImage'),
+      axios.get('/getImage'),
     ]);
     setUsers(usersResponse.data);
     setBookings(bookingsResponse.data);
@@ -219,7 +219,7 @@ function AdminDashboard() {
 
       // If the status is 'completed', refresh vehicles as well
       if (newStatus === 'completed') {
-        const vehiclesResponse = await axios.get('http://localhost:5000/getImage');
+        const vehiclesResponse = await axios.get('/getImage');
         setVehicles(vehiclesResponse.data.data);
       }
 

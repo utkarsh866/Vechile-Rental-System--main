@@ -51,7 +51,7 @@ function CreatePost() {
       setStatus(null);
       setUploadProgress(0);
 
-      await axios.post('http://localhost:5000/upload', formData, {
+      await axios.post('/upload', formData, {
         headers: getAuthHeaders(),
         withCredentials: true,
         onUploadProgress: (progressEvent) => {

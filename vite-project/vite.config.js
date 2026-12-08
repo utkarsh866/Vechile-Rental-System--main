@@ -10,6 +10,16 @@ export default defineConfig({
         secure: false,
         changeOrigin: true, // This helps avoid potential issues with CORS and SSL
       },
+      '/getImage': {
+        target: "http://localhost:5000",
+        secure: false,
+        changeOrigin: true,
+      },
+      '/upload': {
+        target: "http://localhost:5000",
+        secure: false,
+        changeOrigin: true,
+      },
     },
   },
   plugins: [react()],

@@ -113,7 +113,7 @@ function BookingForm() {
     const fetchVehicle = async () => {
       try {
         setLoading(true);
-        const response = await axios.get('http://localhost:5000/getImage');
+        const response = await axios.get('/getImage');
         const vehicles = response.data.data;
         const selectedVehicle = vehicles.find((v) => v._id === vehicleId);
 

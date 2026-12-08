@@ -1,17 +1,14 @@
 import logging
 import math
-import os
 import re
 import socket
 import tempfile
+import threading
 from collections import Counter
 from pathlib import Path
 from typing import List
 
-from langchain_core.documents import Document
-from langchain_core.vectorstores import InMemoryVectorStore
-
-from knowledge_base import SYSTEM_DOCS
+from knowledge_base import Document, SYSTEM_DOCS
 
 logger = logging.getLogger(__name__)
 
@@ -40,12 +37,24 @@ class SimpleBM25Retriever:
 
 
 class HybridRAGStore:
-    """Manages static component/policy RAG plus optional semantic fleet indexing."""
+    """Manages fast lexical RAG immediately and warms semantic FastEmbed in background."""
 
     def __init__(self):
         self._vector_store = None
         self._fallback = SimpleBM25Retriever(SYSTEM_DOCS)
-        self._init_vector_store()
+        self._init_started = False
+        self._lock = threading.Lock()
+
+    def start_background_init(self) -> None:
+        with self._lock:
+            if self._init_started or self._vector_store is not None:
+                return
+            self._init_started = True
+        threading.Thread(
+            target=self._init_vector_store,
+            name="rag-fastembed-warmup",
+            daemon=True,
+        ).start()
 
     def _init_vector_store(self) -> None:
         try:
@@ -53,13 +62,20 @@ class HybridRAGStore:
             has_cached_model = any(cache_dir.glob("*bge-small-en-v1.5*")) if cache_dir.exists() else False
             if not has_cached_model:
                 # Fail fast if offline and model isn't cached yet (avoid 39s retry loop)
-                socket.getaddrinfo("huggingface.co", 443)
+                with socket.create_connection(("huggingface.co", 443), timeout=2.0):
+                    pass
 
             from langchain_community.embeddings import FastEmbedEmbeddings
+            from langchain_core.documents import Document as LangchainDocument
+            from langchain_core.vectorstores import InMemoryVectorStore
 
+            lc_docs = [
+                LangchainDocument(page_content=d.page_content, metadata=d.metadata)
+                for d in SYSTEM_DOCS
+            ]
             embeddings = FastEmbedEmbeddings(model_name="BAAI/bge-small-en-v1.5")
             store = InMemoryVectorStore(embedding=embeddings)
-            store.add_documents(SYSTEM_DOCS)
+            store.add_documents(lc_docs)
             self._vector_store = store
             logger.info("Initialized FastEmbed InMemoryVectorStore for RAG (%d docs).", len(SYSTEM_DOCS))
         except Exception as exc:
@@ -67,9 +83,10 @@ class HybridRAGStore:
             self._vector_store = None
 
     def retrieve(self, query: str, k: int = 3) -> List[Document]:
-        if self._vector_store is not None:
+        store = self._vector_store
+        if store is not None:
             try:
-                return self._vector_store.similarity_search(query, k=k)
+                return store.similarity_search(query, k=k)
             except Exception as exc:
                 logger.warning("Vector search failed (%s); falling back to lexical search.", exc)
         return self._fallback.get_relevant_documents(query, k=k)

@@ -21,7 +21,7 @@ export default function MyListings() {
     const fetchVehicles = async () => {
       try {
         setLoading(true);
-        const result = await axios.get('http://localhost:5000/getImage');
+        const result = await axios.get('/getImage');
         const all = result.data?.data || [];
         setVehicles(all.filter((v) => getVehicleOwnerInfo(v, currentUser).isOwnListing));
       } catch (error) {

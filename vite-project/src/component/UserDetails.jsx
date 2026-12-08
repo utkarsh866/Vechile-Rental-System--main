@@ -106,7 +106,7 @@ function UserDetails() {
   const fetchVehicles = async () => {
     try {
       setVehiclesLoading(true);
-      const res = await axios.get('http://localhost:5000/getImage');
+      const res = await axios.get('/getImage');
       setVehicles(res.data?.data || []);
     } catch (error) {
       console.error('Error fetching vehicles:', error);

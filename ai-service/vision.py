@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import base64
 import hashlib
 import io
@@ -5,10 +7,10 @@ import json
 import os
 import re
 import time
-from typing import Any, Dict, Optional
+from typing import TYPE_CHECKING, Any, Dict, Optional
 
-from groq import AsyncGroq
-from PIL import Image, ImageOps
+if TYPE_CHECKING:
+    from groq import AsyncGroq
 
 VISION_MODEL = os.getenv("VISION_MODEL", "qwen/qwen3.8-27b")
 MAX_IMAGE_SIDE = 1280
@@ -22,6 +24,8 @@ def _get_vision_client() -> AsyncGroq:
         api_key = os.getenv("GROQ_API_KEY")
         if not api_key:
             raise RuntimeError("GROQ_API_KEY is not configured for Vision AI.")
+        from groq import AsyncGroq
+
         _vision_client = AsyncGroq(api_key=api_key)
     return _vision_client
 
@@ -39,6 +43,8 @@ def preprocess_image(image_base64: str) -> tuple[str, Dict[str, Any]]:
 
     if not raw_bytes:
         raise ValueError("Uploaded image file is empty.")
+
+    from PIL import Image, ImageOps
 
     try:
         with Image.open(io.BytesIO(raw_bytes)) as img:

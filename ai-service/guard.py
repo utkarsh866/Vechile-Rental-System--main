@@ -1,10 +1,12 @@
+from __future__ import annotations
+
 import os
 import re
 import time
-from typing import Optional, TypedDict
+from typing import TYPE_CHECKING, Optional, TypedDict
 
-import httpx
-from groq import AsyncGroq
+if TYPE_CHECKING:
+    from groq import AsyncGroq
 
 PROMPT_GUARD_MODEL = os.getenv("PROMPT_GUARD_MODEL", "meta-llama/llama-prompt-guard-2-86m")
 GUARD_THRESHOLD = float(os.getenv("PROMPT_GUARD_THRESHOLD", "0.70"))
@@ -20,6 +22,8 @@ def _get_groq_client() -> Optional[AsyncGroq]:
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
         return None
+    from groq import AsyncGroq
+
     _groq_client = AsyncGroq(api_key=api_key)
     return _groq_client
 
@@ -216,6 +220,8 @@ async def verify_admin_token_with_express(auth_token: Optional[str], express_url
     if not auth_token:
         return False
     try:
+        import httpx
+
         async with httpx.AsyncClient() as client:
             res = await client.get(
                 f"{express_url}/api/user/all",

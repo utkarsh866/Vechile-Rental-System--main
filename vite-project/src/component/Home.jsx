@@ -140,7 +140,7 @@ function Home() {
             {isLoggedIn ? (
               <div className="d-flex align-items-center gap-2 flex-wrap">
                 <Nav.Link as={Link} to="/userDetails" className="nav-link p-0">
-                  <Button className="auth-button">{isAdmin ? 'User Dashboard' : 'Dashboard'}</Button>
+                  <Button className="auth-button">{isAdmin ? 'User Dashboard' : 'My Dashboard'}</Button>
                 </Nav.Link>
                 {isAdmin && (
                   <Nav.Link as={Link} to="/admin" className="nav-link p-0">
